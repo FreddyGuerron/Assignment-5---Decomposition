@@ -1,0 +1,59 @@
+---
+title: "Assignment #5 - Decomposition"
+author: "Freddy Guerron"
+date: "2025-10-12"
+output: html_document
+---
+  
+```{r}
+library(readr)
+library(fpp2)
+```
+
+```{r}
+Cost.of.Transportation..TS.Data <- read.csv("~/22.544.608.60 BUSINESS FORECASTING/Homework/Time Series Data for HW/Cost of Transportation. TS Data.csv")
+View(Cost.of.Transportation..TS.Data)
+names(Cost.of.Transportation..TS.Data)
+# Remove the first column since it's the year
+monthly_data <- Cost.of.Transportation..TS.Data[, 2:13]
+# Flatten the data row-wise (year by year, Jan to Dec)
+gas_vector <- as.vector(t(monthly_data))
+gas_ts <- ts(gas_vector, start = c(1995, 1), frequency = 12)
+#To remove NA's
+gas_ts<-na.omit(gas_ts)
+```
+
+```{r}
+#Decomposition
+##Plot the decomposition of the time series. 
+stl_decomp <- stl(gas_ts, s.window = "periodic")
+attributes(stl_decomp)
+plot(stl_decomp)
+
+###The plot shows three components: Trend<- The long-term direction of transportation cost over time. Seasonal<- Repeating pattern within each year (monthly seasonality). Remainder (Residual)<- Short-term irregularities or random noise.
+
+##Is the time series seasonal? 
+###Answer: Yes, the STL decomposition clearly shows a repeating monthly seasonal pattern, with regular peaks and troughs occurring approximately every 12 months.
+
+##Is the decomposition additive or multiplicative?  
+###Answer: It's additive because the seasonal variation remains roughly constant over time. 
+
+##If seasonal, what are the values of the seasonal monthly indices? 
+seasonal_component <- stl_decomp$time.series[, "seasonal"]
+round(tapply(seasonal_component, cycle(gas_ts), mean), 3)
+
+##For which month is the time series value high, and for which month is it low? 
+###Answer: Values peak between May and August, corresponding to higher summer demand, while the lowest values occur in December and January during reduced winter activity. This confirms a consistent, additive seasonal pattern, where summer months experience above-average costs and winter months below-average costs due to fluctuations in fuel demand and logistics volume.
+
+##Can you think of the reason behind the high and low values in those months? 
+###Answer: High Months<- During summer, higher fuel demand from travel, tourism, and construction activity increases transportation costs. Low Months<- During winter, reduced freight and travel demand, fewer construction projects, and lower oil consumption bring costs down.  
+
+##Show the plot for the time series adjusted for seasonality. Overlay this with the line for actuals? Does seasonality have big fluctuations in the value of time series? 
+plot(gas_ts, main = "Seasonally Adjusted vs Actual Values",
+     ylab = "Transportation Cost")
+lines(seasadj(stl_decomp), col = "red")
+legend("topleft", legend = c("Actual", "Seasonally Adjusted"),
+       col = c("black", "red"), lty = 1)
+
+###Answer: This confirms a consistent, additive seasonal pattern, where summer months experience above-average costs and winter months below-average costs due to fluctuations in fuel demand and logistics volume. It still follows the overall pattern, wouldn't consider it to be big fluctuations unless analyzing a specific year(s). 
+```
